@@ -42,8 +42,6 @@ git clone https://github.com/Meon-XD/Mc-dance.git
 cd Mc-dance
 ```
 
-Ganti `USERNAME/NAMA-REPO` dengan alamat repo kamu. Tanpa git, cukup download ZIP dari GitHub, ekstrak, lalu `cd` ke foldernya.
-
 ### 3. Jalankan server
 
 ```bash
@@ -63,8 +61,8 @@ Biarkan Termux tetap berjalan di latar. Untuk berhenti, tekan `Ctrl + C` di Term
 ## Setup di PC (opsional)
 
 ```bash
-git clone https://github.com/USERNAME/NAMA-REPO.git
-cd NAMA-REPO
+git clone https://github.com/Meon-XD/Mc-dance.git
+cd Mc-dance
 python3 -m http.server 8080      # atau: npx serve
 ```
 
@@ -100,7 +98,7 @@ Tidak perlu menyalin apa pun ke Termux.
 Salin skin ke folder proyek di Termux:
 
 ```bash
-cd NAMA-REPO
+cd Mc-dance
 cp ~/storage/downloads/skinku.png .
 ```
 
@@ -131,7 +129,7 @@ Atau tempel nama file / URL di kolom **atau URL** pada panel Skin lalu tekan **P
 Skin bawaan ada di baris `const SKIN = '...'` pada `minecraft_dance.js`. Ganti dengan nama file skin:
 
 ```bash
-cd NAMA-REPO
+cd Mc-dance
 cp ~/storage/downloads/skinku.png .
 sed -i "s|^const SKIN = .*|const SKIN = 'skinku.png';|" minecraft_dance.js
 ```
@@ -273,7 +271,3 @@ Kode dibuat tanpa dependensi dan menyimpan cache (skin, dunia) di `window.__mcDa
 - Dunia seed adalah pendekatan bergaya Minecraft, bukan generator asli game.
 - Gerakan dance ditiru dari video referensi dengan ketelitian sekitar 6 pose per detik. Detail jari dan ekspresi wajah tidak ikut. Dance 2 menggabungkan gerakan beberapa karakter dalam video menjadi satu penari, dan pose headstand hanya pendekatan.
 - Perekaman real-time, jadi hasil bergantung pada kecepatan perangkat.
-
-## Lisensi dan hak cipta
-
-Tambahkan file `LICENSE` sesuai pilihan kamu (misalnya MIT). Skin adalah milik pembuat masing-masing, dan koreografi mengacu pada video yang kamu pilih. Pastikan kamu punya hak untuk membagikan skin dan konten yang kamu sertakan di repo.
