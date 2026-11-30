@@ -38,8 +38,8 @@ termux-setup-storage        # izinkan akses penyimpanan (agar bisa ambil skin da
 ### 2. Ambil proyek
 
 ```bash
-git clone https://github.com/USERNAME/NAMA-REPO.git
-cd NAMA-REPO
+git clone https://github.com/Meon-XD/Mc-dance.git
+cd Mc-dance
 ```
 
 Ganti `USERNAME/NAMA-REPO` dengan alamat repo kamu. Tanpa git, cukup download ZIP dari GitHub, ekstrak, lalu `cd` ke foldernya.
