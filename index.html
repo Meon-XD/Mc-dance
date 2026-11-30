@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minecraft Dance Studio</title>
+<style>
+:root{--bg:#0d1020;--card:#171b32;--line:#2a3058;--fg:#e8ebff;--mut:#98a0cf;--acc:#6c8cff;--acc2:#38d39f;--warn:#ffb454}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif;padding-bottom:40px}
+header{padding:10px 14px;font-weight:700;letter-spacing:.3px}
+header small{color:var(--mut);font-weight:400}
+.stage{position:sticky;top:0;z-index:5;background:#000;text-align:center}
+canvas{display:block;margin:0 auto;max-width:100%;max-height:52vh;width:auto;height:auto;background:#000}
+.hud{position:absolute;left:8px;top:6px;font:12px monospace;color:#fff;text-shadow:0 0 3px #000;pointer-events:none}
+.stage-in{position:relative;display:inline-block;max-width:100%}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.bar input[type=range]{flex:1}
+button,select,input[type=text],input[type=number],textarea{font:inherit;color:var(--fg);background:#20264a;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.rec{background:#e5484d;border-color:#e5484d;color:#fff;font-weight:600}
+button:disabled{opacity:.5}
+details{margin:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+summary{padding:12px 14px;font-weight:600;cursor:pointer}
+.in{padding:0 14px 14px}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.row label{min-width:92px;color:var(--mut);font-size:13px}
+.row input[type=range]{flex:1;min-width:140px}
+.row .v{min-width:44px;text-align:right;font:12px monospace;color:var(--mut)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:90px}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.note{color:var(--mut);font-size:12.5px}
+.keys{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.krow{display:flex;gap:6px;align-items:center;background:#20264a;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:12.5px monospace}
+.krow span{flex:1}
+.krow button{padding:4px 8px}
+textarea{width:100%;min-height:90px;font:12px monospace}
+video{max-width:100%;border-radius:8px;margin-top:8px}
+a.dl{color:var(--acc2);font-weight:600}
+.err{color:#ff7b7b;padding:10px 14px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header>⛏ Minecraft Dance Studio <small>· dance 1 / dance 2 / gabungan · dunia seed · kamera keyframe</small></header>
+
+<div class="stage"><div class="stage-in"><canvas id="cv" width="360" height="640"></canvas><div class="hud" id="hud"></div></div></div>
+<div class="bar">
+  <button id="play" class="pri">⏸</button>
+  <input id="seek" type="range" min="0" max="11.25" step="0.01" value="0">
+  <span id="tlab" class="note" style="min-width:86px;text-align:right">0.00 / 11.25 s</span>
+</div>
+<div id="err" class="err"></div>
+
+<details open><summary>💃 Dance</summary><div class="in">
+  <div class="seg" id="segDance"></div>
+  <p class="note" id="danceInfo"></p>
+</div></details>
+
+<details open><summary>🎥 Kamera</summary><div class="in">
+  <div class="seg" id="segCam"></div>
+  <div id="boxPreset" class="row"><label>Preset</label>
+    <select id="preset" style="flex:1">
+      <option value="default">Default (goyang pelan)</option>
+      <option value="orbit">Rotasi mengelilingi pemain 360°</option>
+      <option value="zoom">Zoom in / zoom out</option>
+      <option value="eagle">Eagle (pandangan dari atas)</option>
+      <option value="head">Ikuti kepala</option>
+      <option value="hands">Ikuti kedua tangan</option>
+      <option value="feet">Ikuti kaki</option>
+      <option value="cinema">Sinematik (kombinasi keyframe)</option>
+    </select></div>
+  <div id="boxManual">
+    <p class="note" id="manualNote">Nilai di bawah dipakai langsung pada mode <b>Manual</b>, dan menjadi isi keyframe saat tombol “Simpan keyframe” ditekan.</p>
+    <div class="row"><label>Rotasi (yaw)</label><input id="m_yaw" type="range" min="-360" max="720" step="1"><span class="v" id="v_yaw"></span></div>
+    <div class="row"><label>Tinggi (pitch)</label><input id="m_pitch" type="range" min="-5" max="89" step="1"><span class="v" id="v_pitch"></span></div>
+    <div class="row"><label>Zoom</label><input id="m_zoom" type="range" min="0.4" max="4" step="0.05"><span class="v" id="v_zoom"></span></div>
+    <div class="row"><label>Ikuti</label>
+      <select id="m_follow" style="flex:1">
+        <option value="none">Tidak (pusat pemain)</option>
+        <option value="head">Kepala</option>
+        <option value="torso">Badan</option>
+        <option value="hands">Kedua tangan</option>
+        <option value="hand_r">Tangan kanan karakter</option>
+        <option value="hand_l">Tangan kiri karakter</option>
+        <option value="feet">Kaki</option>
+      </select></div>
+    <div class="row"><label>Kekuatan ikut</label><input id="m_fs" type="range" min="0" max="1" step="0.05"><span class="v" id="v_fs"></span></div>
+    <div class="row"><label>Geser tinggi</label><input id="m_oy" type="range" min="-20" max="30" step="1"><span class="v" id="v_oy"></span></div>
+  </div>
+  <div id="boxKeys">
+    <div class="row">
+      <button id="kAdd" class="pri">＋ Simpan keyframe di waktu sekarang</button>
+      <button id="kLoad">Muat dari preset</button>
+      <button id="kClear">Hapus semua</button>
+    </div>
+    <div class="keys" id="kList"></div>
+    <p class="note">Cara: atur slider → geser waktu di bawah video → “Simpan keyframe”. Ulangi di waktu lain. Pilih mode <b>Keyframe</b> untuk memutar hasilnya (kamera mulus di antara keyframe, lalu kembali ke keyframe pertama di akhir loop).</p>
+    <textarea id="kJson" spellcheck="false" placeholder="JSON keyframe (salin / tempel di sini)"></textarea>
+    <div class="row"><button id="kExport">Tampilkan JSON</button><button id="kImport">Terapkan JSON</button></div>
+  </div>
+</div></details>
+
+<details><summary>🌍 Latar belakang & dunia seed</summary><div class="in">
+  <div class="seg" id="segBg"></div>
+  <div class="row"><label>Seed</label><input id="seed" type="text" style="flex:1" placeholder="angka atau teks"><button id="rnd">🎲</button><button id="seedGo" class="pri">Terapkan</button></div>
+  <p class="note" id="worldInfo"></p>
+  <p class="note">Dunia dibuat dari seed secara deterministik (seed sama = dunia sama) dengan gaya blok Minecraft. Ini bukan generator Minecraft asli, jadi tidak identik dengan dunia di game.</p>
+</div></details>
+
+<details><summary>🧍 Skin & pemain</summary><div class="in">
+  <div class="row"><label>Skin dari file</label><input id="skinFile" type="file" accept="image/png,image/jpeg"></div>
+  <div class="row"><label>atau URL</label><input id="skinUrl" type="text" style="flex:1" placeholder="skin.png (file di folder yang sama)"><button id="skinGo">Pakai</button></div>
+  <div class="row"><label>Model lengan</label><label style="min-width:0"><input id="slim" type="checkbox"> Alex (lengan 3px)</label><button id="skinReset">Skin bawaan</button></div>
+  <div class="row"><label>Putar pemain</label><input id="spin" type="range" min="0" max="360" step="1"><span class="v" id="v_spin"></span></div>
+  <div class="row"><label></label><label style="min-width:0"><input id="autospin" type="checkbox"> Putar otomatis 1× per loop</label></div>
+  <p class="note">Gunakan PNG 64×64 asli (transparan). Skin JPG tetap bisa, tapi bagian transparan dikira dari warna hitam.</p>
+</div></details>
+
+<details open><summary>🎬 Rekam video</summary><div class="in">
+  <div class="row"><label>Resolusi</label>
+    <select id="res" style="flex:1">
+      <option value="360x640">360×640 (cepat)</option>
+      <option value="540x960">540×960</option>
+      <option value="720x1280">720×1280 (berat)</option>
+      <option value="960x540">960×540 (landscape)</option>
+      <option value="720x720">720×720</option>
+    </select></div>
+  <div class="row"><button id="rec" class="rec" style="flex:1">● Rekam 1 loop</button></div>
+  <p class="note" id="recInfo">Merekam satu loop penuh dari pilihan dance (real-time). Biarkan tab tetap terbuka dan layar menyala.</p>
+  <div id="out"></div>
+</div></details>
+
+<script>
+const DEF = { dance:'combo', bg:'world', seed:'minecraft', skin:'', slim:false, spin:0, autospin:false,
+  camMode:'preset', preset:'default', manual:{ yaw:0, pitch:10, zoom:1, follow:'none', fs:1, oy:0 }, keys:[], res:'360x640' };
+let S = JSON.parse(JSON.stringify(DEF));
+try { Object.assign(S, JSON.parse(localStorage.getItem('mcds') || '{}')); } catch (e) {}
+const q = new URLSearchParams(location.search);
+if (q.get('skin')) S.skin = q.get('skin');
+if (q.get('seed')) S.seed = q.get('seed');
+const $ = id => document.getElementById(id);
+function save() { try { const c = Object.assign({}, S); if (c.skin.length > 300000) c.skin = ''; localStorage.setItem('mcds', JSON.stringify(c)); } catch (e) {} }
+
+// ---------- segmented buttons ----------
+function seg(id, opts, get, set) {
+  const el = $(id); el.innerHTML = '';
+  opts.forEach(o => { const b = document.createElement('button'); b.textContent = o[1]; b.dataset.v = o[0];
+    b.onclick = () => { set(o[0]); refreshSeg(); save(); }; el.appendChild(b); });
+  el._get = get;
+}
+function refreshSeg() { for (const id of ['segDance', 'segCam', 'segBg']) { const el = $(id); [...el.children].forEach(b => b.classList.toggle('on', b.dataset.v === el._get())); } panels(); }
+seg('segDance', [['dance1', 'Dance 1'], ['dance2', 'Dance 2'], ['combo', 'Gabungan 1+2 (blend)']], () => S.dance, v => { S.dance = v; tNow = 0; });
+seg('segCam', [['preset', 'Preset'], ['manual', 'Manual'], ['keys', 'Keyframe']], () => S.camMode, v => { S.camMode = v; });
+seg('segBg', [['world', 'Dunia seed'], ['stage', 'Panggung neon']], () => S.bg, v => { S.bg = v; });
+function panels() {
+  $('boxPreset').style.display = S.camMode === 'preset' ? '' : 'none';
+  $('boxManual').style.display = S.camMode === 'preset' ? 'none' : '';
+  $('boxKeys').style.display = S.camMode === 'keys' || S.camMode === 'manual' ? '' : 'none';
+  $('manualNote').style.display = '';
+}
+
+// ---------- kontrol ----------
+const M = S.manual;
+function bindRange(id, get, set, fmt) {
+  const el = $(id), v = $(id.startsWith('m_') ? 'v_' + id.slice(2) : 'v_' + id);
+  const show = () => { if (v) v.textContent = fmt ? fmt(get()) : get(); };
+  el.value = get(); show();
+  el.oninput = () => { set(+el.value); show(); save(); };
+}
+bindRange('m_yaw', () => M.yaw, v => M.yaw = v); bindRange('m_pitch', () => M.pitch, v => M.pitch = v);
+bindRange('m_zoom', () => M.zoom, v => M.zoom = v, x => (+x).toFixed(2)); bindRange('m_fs', () => M.fs, v => M.fs = v, x => (+x).toFixed(2));
+bindRange('m_oy', () => M.oy, v => M.oy = v); bindRange('spin', () => S.spin, v => S.spin = v);
+$('m_follow').value = M.follow; $('m_follow').onchange = e => { M.follow = e.target.value; save(); };
+$('preset').value = S.preset; $('preset').onchange = e => { S.preset = e.target.value; save(); };
+$('autospin').checked = S.autospin; $('autospin').onchange = e => { S.autospin = e.target.checked; save(); };
+$('slim').checked = S.slim; $('slim').onchange = e => { S.slim = e.target.checked; save(); };
+$('seed').value = S.seed;
+$('seedGo').onclick = () => { S.seed = $('seed').value.trim() || 'minecraft'; save(); };
+$('seed').onkeydown = e => { if (e.key === 'Enter') $('seedGo').click(); };
+$('rnd').onclick = () => { S.seed = String(Math.floor(Math.random() * 4e9) - 2e9); $('seed').value = S.seed; save(); };
+$('skinFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { S.skin = r.result; save(); }; r.readAsDataURL(f); };
+$('skinGo').onclick = () => { S.skin = $('skinUrl').value.trim(); save(); };
+$('skinReset').onclick = () => { S.skin = ''; $('skinUrl').value = ''; save(); };
+if (S.skin && !S.skin.startsWith('data:')) $('skinUrl').value = S.skin;
+$('res').value = S.res;
+function applyRes() { const [w, h] = S.res.split('x').map(Number); cv.width = w; cv.height = h; }
+$('res').onchange = e => { S.res = e.target.value; applyRes(); save(); };
+
+// ---------- keyframe ----------
+function renderKeys() {
+  const el = $('kList'); el.innerHTML = '';
+  S.keys.sort((a, b) => a.t - b.t);
+  if (!S.keys.length) el.innerHTML = '<p class="note">Belum ada keyframe.</p>';
+  S.keys.forEach((k, i) => {
+    const d = document.createElement('div'); d.className = 'krow';
+    d.innerHTML = '<span>' + k.t.toFixed(2) + 's · yaw ' + k.yaw + ' · pitch ' + k.pitch + ' · zoom ' + (+k.zoom).toFixed(2) + ' · ' + (k.follow || 'none') + '</span>';
+    const mkb = (txt, fn) => { const b = document.createElement('button'); b.textContent = txt; b.onclick = fn; d.appendChild(b); };
+    mkb('⏵', () => { tNow = k.t; playing = false; syncPlay(); });
+    mkb('✎', () => { Object.assign(M, { yaw: k.yaw, pitch: k.pitch, zoom: k.zoom, follow: k.follow || 'none', fs: k.fs == null ? 1 : k.fs, oy: k.oy || 0 }); loadManualUI(); save(); });
+    mkb('✕', () => { S.keys.splice(i, 1); save(); renderKeys(); });
+    el.appendChild(d);
+  });
+}
+function loadManualUI() {
+  for (const [id, key] of [['m_yaw', 'yaw'], ['m_pitch', 'pitch'], ['m_zoom', 'zoom'], ['m_fs', 'fs'], ['m_oy', 'oy']]) { $(id).value = M[key]; $(id).oninput(); }
+  $('m_follow').value = M.follow;
+}
+$('kAdd').onclick = () => {
+  const t = +(tNow % LOOPL).toFixed(2);
+  S.keys = S.keys.filter(k => Math.abs(k.t - t) > 0.05);
+  S.keys.push({ t, yaw: M.yaw, pitch: M.pitch, zoom: +(+M.zoom).toFixed(2), follow: M.follow, fs: M.fs, ox: 0, oy: M.oy });
+  save(); renderKeys();
+};
+$('kClear').onclick = () => { S.keys = []; save(); renderKeys(); };
+$('kLoad').onclick = () => {
+  const api = window.__mcDance && window.__mcDance.api; if (!api) return;
+  S.keys = api.presetKeys(S.preset, LOOPL, S.preset === 'cinema' ? 8 : 8); S.camMode = 'keys'; refreshSeg(); save(); renderKeys();
+};
+$('kExport').onclick = () => { $('kJson').value = JSON.stringify(S.keys); };
+$('kImport').onclick = () => { try { const a = JSON.parse($('kJson').value); if (!Array.isArray(a)) throw 0; S.keys = a.filter(k => isFinite(k.t)); save(); renderKeys(); } catch (e) { alert('JSON tidak valid'); } };
+
+// ---------- transport & loop ----------
+const cv = $('cv'), ctx = cv.getContext('2d');
+let fn = null, tNow = 0, playing = true, last = performance.now(), LOOPL = 11.25, rec = null, frames = 0, fpsT = performance.now(), fps = 0;
+function syncPlay() { $('play').textContent = playing ? '⏸' : '▶'; }
+$('play').onclick = () => { playing = !playing; syncPlay(); };
+$('seek').oninput = e => { tNow = +e.target.value; playing = false; syncPlay(); };
+function buildProps() {
+  return { skin: S.skin || undefined, slim: S.slim, dance: S.dance, bg: S.bg, seed: S.seed, spin: S.spin, autospin: S.autospin,
+    cam: { mode: S.camMode, preset: S.preset, manual: S.manual, keys: S.keys } };
+}
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (fn) {
+    let t;
+    if (rec) { t = (now - rec.t0) / 1000; if (t >= LOOPL) { stopRec(); t = LOOPL - 0.001; } else $('recInfo').textContent = 'Merekam… ' + t.toFixed(1) + ' / ' + LOOPL.toFixed(2) + ' s'; }
+    else { if (playing) tNow += dt; t = tNow; }
+    try { fn(ctx, cv.width, cv.height, t, buildProps()); $('err').textContent = ''; } catch (e) { $('err').textContent = 'Error render: ' + e.message; }
+    const info = window.__mcDance && window.__mcDance.info;
+    if (info) {
+      if (Math.abs(info.L - LOOPL) > 1e-6) { LOOPL = info.L; $('seek').max = LOOPL; }
+      $('worldInfo').textContent = S.bg === 'world' ? 'Spawn: ' + info.world : '';
+      $('danceInfo').textContent = 'Dance 1: ' + info.L1.toFixed(2) + ' s · Dance 2: ' + info.L2.toFixed(2) + ' s · Gabungan: ' + info.LC.toFixed(2) + ' s (1 lalu 2, transisi dihaluskan 0,3 s).';
+    }
+    if (!rec) { tNow = LOOPL > 0 ? ((tNow % LOOPL) + LOOPL) % LOOPL : 0; $('seek').value = tNow; $('tlab').textContent = tNow.toFixed(2) + ' / ' + LOOPL.toFixed(2) + ' s'; }
+    frames++; if (now - fpsT > 1000) { fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now; $('hud').textContent = cv.width + '×' + cv.height + ' · ' + fps.toFixed(0) + ' fps'; }
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- rekam ----------
+function startRec() {
+  if (rec || !window.MediaRecorder) { if (!window.MediaRecorder) alert('Browser ini tidak mendukung MediaRecorder'); return; }
+  const mime = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+  const mr = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: 6e6 }), chunks = [];
+  mr.ondataavailable = e => chunks.push(e.data);
+  mr.onstop = () => {
+    const blob = new Blob(chunks, { type: mime }), url = URL.createObjectURL(blob), ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    $('out').innerHTML = '<video src="' + url + '" controls loop muted playsinline></video><p><a class="dl" id="dl" href="' + url + '" download="dance.' + ext + '">⬇ Unduh dance.' + ext + '</a></p>';
+    $('recInfo').textContent = 'Selesai. Ukuran ' + (blob.size / 1048576).toFixed(1) + ' MB.'; $('rec').disabled = false;
+  };
+  rec = { mr, t0: performance.now() }; $('rec').disabled = true; mr.start();
+}
+function stopRec() { const r = rec; rec = null; r.mr.stop(); }
+$('rec').onclick = startRec;
+
+// ---------- mulai ----------
+applyRes(); refreshSeg(); renderKeys(); syncPlay();
+fetch('minecraft_dance.js?v=' + Date.now()).then(r => { if (!r.ok) throw new Error('minecraft_dance.js tidak ditemukan (' + r.status + ')'); return r.text(); })
+  .then(code => { fn = new Function('ctx', 'W', 'H', 't', 'props', code); requestAnimationFrame(frame); })
+  .catch(e => { $('err').textContent = 'Gagal memuat minecraft_dance.js: ' + e.message + '\nJalankan lewat server: python -m http.server 8080 (jangan buka file langsung).'; });
+</script>
+</body>
+</html>
